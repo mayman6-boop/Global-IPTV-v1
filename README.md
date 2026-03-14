@@ -1,20 +1,31 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+<p align="center">
+  <!-- THE ANIMATED BANNER -->
+  <a href="https://github.com/DenverCoder1/readme-typing-svg">
+    <img src="https://readme-typing-svg.herokuapp.com?font=Orbitron&weight=700&size=38&pause=1000&color=FF0000&center=true&vCenter=true&width=700&lines=🔴+LIVE+IPTV+COLLECTION;📡+GLOBAL+M3U8+STREAMS;🎬+PREMIUM+VOD+%26+SERIES;🛠+DAILY+AUTO-UPDATES" alt="IPTV Banner" />
+  </a>
+</p>
 
-# Run and deploy your AI Studio app
+<p align="center">
+  <!-- STATUS BADGES -->
+  <img src="https://img.shields.io/badge/Status-Online-brightgreen?style=for-the-badge&logo=statuspage" />
+  <img src="https://img.shields.io/badge/Quality-4K_/_HD-blue?style=for-the-badge&logo=airplayvideo" />
+  <img src="https://img.shields.io/badge/Uptime-50.9%25-orange?style=for-the-badge&logo=serverless" />
+</p>
 
-This contains everything you need to run your app locally.
+---
 
-View your app in AI Studio: https://ai.studio/apps/7f2dc18a-b301-4631-9809-55d10017cd9e
+### 📺 Project Overview
+Welcome to the **global IPTV**. This project provides curated, high-quality M3U8 playlists and EPG guides optimized for performance and stability.
 
-## Run Locally
+*   **Global Access:** Channels from 50+ countries.
+*   **Auto-Update:** Playlists are scanned and updated every 24 hours.
+*   **Compatibility:** Works on all devices.
 
-**Prerequisites:**  Node.js
 
+### ⚠️ Disclaimer
+**Legal Notice:** This repository does not host any media files. It contains 2 global M3U8;links that store everything to publicly available web streams. We are not responsible for the content or copyright of the linked streams. Please use at your own legal discretion.... please. 
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+---
+<p align="center">
+  <img src="https://readme-typing-svg.herokuapp.com?font=Fira+Code&size=20&pause=1000&color=F7DF1E&center=true&vCenter=true&width=435&lines=Star+this+repo+to+stay+updated!+⭐" alt="Footer" />
+</p>
