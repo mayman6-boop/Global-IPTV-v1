@@ -1,5 +1,6 @@
 {
-  "name": "IPTV Global",
-  "description": "A high-performance IPTV browser.",
-  "requestFramePermissions": []
+  "name": "Deepo tv",
+  "description": "A high-performance IPTV browser with real-time AI translation and smart channel discovery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

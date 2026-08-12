@@ -1,0 +1,178 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - email: string (required, valid email) - User's email address
+    //   - role: string (required) - User's role ID
+    //   - canCopy: boolean (required) - Whether the user has permission to copy m3u8 files
+    //   - isBanned: boolean (optional) - Whether the user is banned
+    //   - description: string (optional) - User's profile description
+    //   - totalWatchTime: number (optional) - Total time spent watching
+    //
+    // Collection: roles
+    // Document ID: {roleId}
+    // Fields:
+    //   - name: string (required) - Role name
+    //   - permissions: map (required) - Permissions map
+    //   - isSystem: boolean (optional) - Whether it's a system role
+    //
+    // Collection: customPlaylists
+    // Document ID: {playlistId}
+    // Fields:
+    //   - url: string (required) - Playlist URL
+    //   - addedBy: string (required) - UID of the user who added it
+    //   - timestamp: string (required) - ISO timestamp
+    //   - deleted: boolean (required) - Whether it's marked as deleted
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.uid == "bCvqdGv1yiUbvp86FHDEqAdqB3H2" ||
+        request.auth.uid == "n1147Xf2l1VkxirNwf7SybxGDs92" ||
+        request.auth.token.email == "zeynepkenez6@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+    
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    
+    function isValidUser(data) {
+      return data.email is string && isValidEmail(data.email) &&
+             data.role is string &&
+             data.canCopy is bool &&
+             (!('iuid' in data) || (data.iuid is string && data.iuid.size() < 256)) &&
+             (!('description' in data) || data.description is string && data.description.size() < 1000) &&
+             (!('totalWatchTime' in data) || data.totalWatchTime is number) &&
+             (!('isBanned' in data) || data.isBanned is bool) &&
+             (!('bannedUntil' in data) || data.bannedUntil == null || data.bannedUntil is string) &&
+             (!('recommendations' in data) || data.recommendations is list) &&
+             (!('recentChannels' in data) || data.recentChannels is list);
+    }
+
+    function isValidRole(data) {
+      return data.name is string && data.name.size() < 100 &&
+             data.permissions is map &&
+             data.permissions.canCopy is bool &&
+             data.permissions.canManageUsers is bool &&
+             data.permissions.canManagePlaylists is bool &&
+             data.permissions.canManageRoles is bool &&
+             data.permissions.canBan is bool &&
+             (!('isSystem' in data) || data.isSystem is bool);
+    }
+
+    function isValidWatchEvent(data) {
+      return data.channelName is string && data.channelName.size() < 256 &&
+             data.category is string && data.category.size() < 128 &&
+             data.timestamp is string &&
+             data.duration is number;
+    }
+
+    function isValidCustomPlaylist(data) {
+      return data.url is string && data.url.size() < 2048 &&
+             data.addedBy is string &&
+             data.timestamp is string &&
+             data.deleted is bool;
+    }
+
+    function isValidM3UApplication(data) {
+      return data.userId is string &&
+             (!('userIuid' in data) || (data.userIuid is string && data.userIuid.size() < 256)) &&
+             data.userEmail is string && isValidEmail(data.userEmail) &&
+             data.status in ['pending', 'accepted', 'declined'] &&
+             data.timestamp is string &&
+             (!('reason' in data) || (data.reason is string && data.reason.size() < 2000)) &&
+             (!('intendedUse' in data) || data.intendedUse in ['Personal', 'Educational', 'Development', 'Other']) &&
+             (!('platform' in data) || (data.platform is string && data.platform.size() < 256)) &&
+             (!('duration' in data) || data.duration in ['24h', '7d', '30d', 'Permanent']) &&
+             (!('agreedToTerms' in data) || data.agreedToTerms is bool) &&
+             (!('experienceLevel' in data) || data.experienceLevel is string) &&
+             (!('referralSource' in data) || data.referralSource is string) &&
+             (!('technicalDetails' in data) || data.technicalDetails is string);
+    }
+
+    match /users/{userId} {
+      // Anyone authenticated can read their own profile, admins can read all
+      allow read: if isOwner(userId) || isAdmin();
+      
+      // Users can create their own profile, but only as a regular user without copy permissions
+      // Admins can create any user profile with any permissions
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (
+        (isOwner(userId) && request.resource.data.role == 'viewer' && request.resource.data.canCopy == false) ||
+        isAdmin()
+      );
+      
+      // Users can update their own profile but cannot change their role or canCopy status
+      // Admins can update any user profile
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (
+        (isOwner(userId) && 
+         request.resource.data.role == resource.data.role && 
+         request.resource.data.canCopy == resource.data.canCopy) ||
+        isAdmin()
+      );
+      
+      // Only admins can delete users
+      allow delete: if isAdmin();
+
+      match /watchHistory/{eventId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidWatchEvent(request.resource.data);
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    match /customPlaylists/{playlistId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidCustomPlaylist(request.resource.data);
+      allow update: if isAdmin() && isValidCustomPlaylist(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /roles/{roleId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidRole(request.resource.data);
+    }
+
+    match /m3u_applications/{applicationId} {
+      // Users can read their own applications, admins can read all
+      allow read: if (isAuthenticated() && request.auth.uid == resource.data.userId) || isAdmin();
+      
+      // Users can create their own applications with status 'pending'
+      allow create: if isAuthenticated() && 
+                    request.resource.data.userId == request.auth.uid && 
+                    request.resource.data.status == 'pending' &&
+                    isValidM3UApplication(request.resource.data);
+      
+      // Only admins can update (approve/decline) or delete applications
+      allow update: if isAdmin() && isValidM3UApplication(request.resource.data);
+      allow delete: if isAdmin();
+    }
+  }
+}

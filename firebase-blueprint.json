@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and permissions",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User's email address"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "user"],
+          "description": "User's role, determining permissions like copying m3u8 files"
+        },
+        "canCopy": {
+          "type": "boolean",
+          "description": "Whether the user has permission to copy m3u8 files"
+        },
+        "iuid": {
+          "type": "string",
+          "description": "Integrated Unique Identifier combining UID and secure UUID"
+        },
+        "description": {
+          "type": "string",
+          "description": "User's profile description"
+        },
+        "totalWatchTime": {
+          "type": "number",
+          "description": "Total watch time in minutes"
+        },
+        "isBanned": {
+          "type": "boolean",
+          "description": "Whether the user is currently banned"
+        },
+        "bannedUntil": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp until which the user is banned"
+        },
+        "recommendations": {
+          "type": "array",
+          "items": { "$ref": "#/entities/Recommendation" },
+          "description": "Smart channel recommendations"
+        }
+      },
+      "required": ["email", "role", "canCopy"]
+    },
+    "Recommendation": {
+      "title": "Recommendation",
+      "description": "A smart recommendation for a channel or category",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["channel", "category"] },
+        "value": { "type": "string", "description": "Channel name or Category name" },
+        "reason": { "type": "string", "description": "Why this was recommended" },
+        "score": { "type": "number", "description": "Confidence score 0-1" }
+      },
+      "required": ["type", "value", "reason", "score"]
+    },
+    "WatchEvent": {
+      "title": "WatchEvent",
+      "description": "A single watch event for a channel",
+      "type": "object",
+      "properties": {
+        "channelName": { "type": "string" },
+        "category": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "duration": { "type": "number", "description": "Duration in minutes" }
+      },
+      "required": ["channelName", "category", "timestamp", "duration"]
+    },
+    "M3UApplication": {
+      "title": "M3UApplication",
+      "description": "A request from a user to copy M3U links",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The ID of the user requesting access" },
+        "userIuid": { "type": "string", "description": "The secure iUID of the user" },
+        "userEmail": { "type": "string", "description": "The email of the user requesting access" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"], "description": "The current status of the application" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the application was submitted" },
+        "reason": { "type": "string", "description": "Optional reason for the request" },
+        "intendedUse": { "type": "string", "enum": ["Personal", "Educational", "Development", "Other"], "description": "How the user intends to use the links" },
+        "platform": { "type": "string", "description": "Which platform/app they will use the links on" },
+        "duration": { "type": "string", "enum": ["24h", "7d", "30d", "Permanent"], "description": "Requested duration of access" },
+        "agreedToTerms": { "type": "boolean", "description": "Whether the user agreed to the terms of service" }
+      },
+      "required": ["userId", "userIuid", "userEmail", "status", "timestamp", "intendedUse", "platform", "duration", "agreedToTerms"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profiles and their permissions"
+    },
+    "/users/{userId}/watchHistory/{eventId}": {
+      "schema": { "$ref": "#/entities/WatchEvent" },
+      "description": "Stores user's watch history"
+    },
+    "/m3u_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/M3UApplication" },
+      "description": "Stores user applications for M3U link access"
+    }
+  }
+}
