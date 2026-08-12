@@ -1,0 +1,1 @@
+this is going to be simple, i like handheld television so i created this for phones and pc's  and i dont coddemn aı and TV copyrigth (sorry for misspelling) this is free just free so please use it if you Want, thank you
